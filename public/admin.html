@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAG System Admin Panel</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .header {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        color: #667eea;
+        margin-bottom: 10px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-5px);
+      }
+
+      .stat-card h3 {
+        color: #667eea;
+        margin-bottom: 10px;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .stat-card .value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #333;
+      }
+
+      .actions {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+      }
+
+      .actions h2 {
+        color: #667eea;
+        margin-bottom: 20px;
+      }
+
+      .button-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+      }
+
+      button {
+        padding: 15px 25px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-danger {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+      }
+
+      .btn-danger:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 20px rgba(245, 87, 108, 0.4);
+      }
+
+      .btn-success {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+      }
+
+      .btn-success:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 20px rgba(79, 172, 254, 0.4);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none !important;
+      }
+
+      .query-section {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+      }
+
+      .query-section h2 {
+        color: #667eea;
+        margin-bottom: 20px;
+      }
+
+      input[type="text"],
+      textarea {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        margin-bottom: 15px;
+        transition: border-color 0.3s ease;
+        font-family: inherit;
+      }
+
+      input[type="text"]:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .response {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+        margin-top: 20px;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        padding: 20px;
+      }
+
+      .loading.active {
+        display: block;
+      }
+
+      .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .status {
+        padding: 10px 20px;
+        border-radius: 6px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .status.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+        display: block;
+      }
+
+      .status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+        display: block;
+      }
+
+      .sources {
+        margin-top: 20px;
+      }
+
+      .source-item {
+        background: white;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        border-left: 3px solid #667eea;
+      }
+
+      .source-item strong {
+        color: #667eea;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🤖 RAG System Admin Panel</h1>
+        <p>Vektör Veritabanı Yönetim Paneli</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Doküman Sayısı</h3>
+          <div class="value" id="docCount">-</div>
+        </div>
+        <div class="stat-card">
+          <h3>Koleksiyon Adı</h3>
+          <div class="value" id="collectionName" style="font-size: 20px">-</div>
+        </div>
+        <div class="stat-card">
+          <h3>Embedding Model</h3>
+          <div class="value" id="embeddingModel" style="font-size: 18px">-</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <h2>⚙️ İşlemler</h2>
+        <div class="button-grid">
+          <button class="btn-primary" onclick="loadStats()">
+            📊 İstatistikleri Yenile
+          </button>
+          <button class="btn-success" onclick="ingestDocs()">
+            📥 Dokümanları Yükle
+          </button>
+          <button class="btn-danger" onclick="clearDB()">
+            🗑️ Veritabanını Temizle
+          </button>
+          <button class="btn-primary" onclick="checkHealth()">
+            ❤️ Sistem Durumu
+          </button>
+        </div>
+        <div class="status" id="actionStatus"></div>
+      </div>
+
+      <div class="query-section">
+        <h2>💬 Soru Sor</h2>
+        <input
+          type="text"
+          id="questionInput"
+          placeholder="Sorunuzu buraya yazın..."
+        />
+        <button class="btn-primary" onclick="askQuestion()" style="width: 100%">
+          🔍 Ara ve Cevapla
+        </button>
+
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <p>Cevap hazırlanıyor...</p>
+        </div>
+
+        <div id="responseArea"></div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:3000/api/v1";
+
+      // Load stats on page load
+      window.addEventListener("load", loadStats);
+
+      async function loadStats() {
+        try {
+          const response = await fetch(`${API_BASE}/stats`);
+          const data = await response.json();
+
+          if (data.success) {
+            document.getElementById("docCount").textContent =
+              data.data.documentCount || 0;
+            document.getElementById("collectionName").textContent =
+              data.data.collectionName || "-";
+            document.getElementById("embeddingModel").textContent =
+              data.data.embeddingModel || "-";
+          }
+        } catch (error) {
+          console.error("Error loading stats:", error);
+          showStatus("Hata: İstatistikler yüklenemedi", "error");
+        }
+      }
+
+      async function ingestDocs() {
+        if (!confirm("Dokümanlar yüklenecek. Devam etmek istiyor musunuz?"))
+          return;
+
+        showStatus(
+          "Dokümanlar yükleniyor... Bu işlem uzun sürebilir.",
+          "success"
+        );
+
+        try {
+          const response = await fetch(`${API_BASE}/ingest`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clearExisting: false }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            showStatus(
+              `✅ Başarılı! ${data.data.documentsAdded} doküman eklendi.`,
+              "success"
+            );
+            loadStats();
+          } else {
+            showStatus(`❌ Hata: ${data.message}`, "error");
+          }
+        } catch (error) {
+          showStatus(`❌ Hata: ${error.message}`, "error");
+        }
+      }
+
+      async function clearDB() {
+        if (!confirm("⚠️ TÜM VERİTABANI SİLİNECEK! Emin misiniz?")) return;
+
+        try {
+          const response = await fetch(`${API_BASE}/reset`, {
+            method: "DELETE",
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            showStatus("✅ Veritabanı temizlendi!", "success");
+            loadStats();
+          } else {
+            showStatus(`❌ Hata: ${data.message}`, "error");
+          }
+        } catch (error) {
+          showStatus(`❌ Hata: ${error.message}`, "error");
+        }
+      }
+
+      async function checkHealth() {
+        try {
+          const response = await fetch(`${API_BASE}/health`);
+          const data = await response.json();
+
+          if (data.status === "healthy") {
+            showStatus("✅ Sistem sağlıklı çalışıyor!", "success");
+          } else {
+            showStatus("⚠️ Sistem kontrol edilmeli", "error");
+          }
+        } catch (error) {
+          showStatus(`❌ Bağlantı hatası: ${error.message}`, "error");
+        }
+      }
+
+      async function askQuestion() {
+        const question = document.getElementById("questionInput").value.trim();
+        if (!question) {
+          alert("Lütfen bir soru yazın!");
+          return;
+        }
+
+        const loading = document.getElementById("loading");
+        const responseArea = document.getElementById("responseArea");
+
+        loading.classList.add("active");
+        responseArea.innerHTML = "";
+
+        try {
+          const response = await fetch(`${API_BASE}/query`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question }),
+          });
+
+          const data = await response.json();
+          loading.classList.remove("active");
+
+          if (data.success) {
+            let html = `<div class="response"><strong>Cevap:</strong><br><br>${data.data.answer}</div>`;
+
+            if (data.data.sources && data.data.sources.length > 0) {
+              html += '<div class="sources"><h3>📚 Kaynaklar:</h3>';
+              data.data.sources.forEach((source, index) => {
+                html += `
+                                <div class="source-item">
+                                    <strong>Kaynak ${index + 1}:</strong><br>
+                                    ${
+                                      source.metadata.source || "Bilinmeyen"
+                                    }<br>
+                                    <small>Benzerlik: ${(
+                                      1 - source.distance
+                                    ).toFixed(3)}</small>
+                                </div>
+                            `;
+              });
+              html += "</div>";
+            }
+
+            responseArea.innerHTML = html;
+          } else {
+            responseArea.innerHTML = `<div class="response" style="border-color: #f5576c;">❌ Hata: ${data.message}</div>`;
+          }
+        } catch (error) {
+          loading.classList.remove("active");
+          responseArea.innerHTML = `<div class="response" style="border-color: #f5576c;">❌ Bağlantı hatası: ${error.message}</div>`;
+        }
+      }
+
+      function showStatus(message, type) {
+        const status = document.getElementById("actionStatus");
+        status.textContent = message;
+        status.className = `status ${type}`;
+        setTimeout(() => {
+          status.className = "status";
+        }, 5000);
+      }
+
+      // Allow Enter key to submit question
+      document
+        .getElementById("questionInput")
+        .addEventListener("keypress", function (e) {
+          if (e.key === "Enter") {
+            askQuestion();
+          }
+        });
+    </script>
+  </body>
+</html>
